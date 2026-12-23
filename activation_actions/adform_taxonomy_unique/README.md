@@ -1,7 +1,5 @@
 # Adform Taxonomy Unique-Set Sample Workflow
 
-**Scope:** Audience Studio Activation Actions (Adform Export) · **Created:** 2026-12-23 · **Status:** Draft
-
 ## Overview
 
 When a segment is activated to Adform DMP, an Activation Actions workflow can create the taxonomy (audience definitions) for that segment. Adform requires audiences to exist before user data can be added to them, so the taxonomy export must run first.
