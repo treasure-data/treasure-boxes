@@ -25,6 +25,12 @@ Incremental activation that tracks only new (`add`) and removed (`delete`) profi
 ### 4. [restrict_and_add_column](./restrict_and_add_column)
 Restrict profiles using filters in the custom workflow and add additional columns to the output.
 
+### 5. [adform_taxonomy_unique](./adform_taxonomy_unique)
+Build one Adform taxonomy row per segment from the activation output, validate it, and export it to Adform DMP. This example demonstrates:
+- Using String Builder Segment Id and Segment Name columns, and `DISTINCT` to reduce per-profile rows to one row per segment
+- Passing the Adform connection and settings through `result_connection_name` and `result_connection_settings`
+- Validating the output and stopping the workflow before export when a check fails
+
 ## Common Parameters
 
 Activation Actions provides built-in parameters that are automatically passed to your workflow:
