@@ -1,0 +1,44 @@
+# Adform taxonomy sample: build a unique set of taxonomy rows and export it to Adform DMP.
+# Triggered by Activation Actions, so no schedule is set.
+# Work tables are created in the activation database, as in the treasure-boxes incremental_wf sample.
+# The export connection and its settings come from the activation:
+#   result_connection_name, result_connection_settings (Activation Actions Parameters).
+# Taxonomy values come from String Builder columns in the activation's Output Mapping, not from this file.
+timezone: Asia/Tokyo
+
+_export:
+  # Passed automatically by Activation Actions:
+  #   activation_actions_db:    database that contains the activation table
+  #   activation_actions_table: activation table, fully qualified as database.table
+  td:
+    database: '${activation_actions_db}'
+    engine: presto
+
++log_activation_parameters:
+  echo>: "segment_id=${segment_id}, segment_name=${segment_name}, activation_id=${activation_id}, source=${activation_actions_table}, connection=${result_connection_name}"
+
++build_unique_taxonomy:
+  td>: queries/build_unique_taxonomy.sql
+  create_table: adform_taxonomy_unique
+
++check_taxonomy:
+  td>: queries/check_taxonomy.sql
+  store_last_results: true
+
++stop_if_invalid:
+  if>: ${td.last_results.problem_count > 0}
+  _do:
+    +fail_validation:
+      fail>: "Taxonomy validation failed (zero rows, duplicate ref_id, or invalid value). Nothing was exported."
+
+# Guard: the activation must be configured for taxonomy, not for audience export.
++stop_if_not_taxonomy:
+  if>: ${result_connection_settings.target != 'taxonomy'}
+  _do:
+    +fail_target:
+      fail>: "The activation target must be 'taxonomy'. Nothing was exported."
+
++export_taxonomy:
+  td>: queries/export_taxonomy.sql
+  result_connection: ${result_connection_name}
+  result_settings: ${result_connection_settings}
