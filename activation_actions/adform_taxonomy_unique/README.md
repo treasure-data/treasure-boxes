@@ -12,7 +12,7 @@ Use this sample when you activate a new segment to Adform.
 
 Where things are defined:
 
-- **Taxonomy values** (`category`, `ttl`, `frequency`, `fee`, `status`, `data_type`) are in `queries/build_unique_taxonomy.sql`.
+- **Taxonomy values** (`ref_id`, `name`, `category`, `ttl`, `frequency`, `fee`, `status`, `data_type`) come from String Builder columns in the activation's Output Mapping. The SQL only casts them to the types Adform expects.
 - **The Adform connection and its settings** (connection name, DMP Account ID, target) come from the activation through built-in parameters. They are not written in the `.dig` file.
 - **The `.dig` file** contains the workflow steps and the database setting.
 
@@ -21,7 +21,7 @@ Where things are defined:
 ```
 Audience Studio activation (Enable Activation Actions)
   │
-  ├─ Profiles written to an internal table, including String Builder columns (Segment Id, Segment Name)
+  ├─ Profiles written to an internal table, including String Builder columns (Segment Id, Segment Name, and the taxonomy values)
   │     → activation_actions_table
   │
   └─ User-defined workflow runs automatically  ← this sample
@@ -46,10 +46,11 @@ An activation succeeds only if both the activation and the workflow succeed. If 
 | The contents of `result_connection_settings` for an Adform activation (keys such as `type`, `dmp_account_id`, `target`) | The parameter page describes the field only generically, with an S3 example. Adform is not mentioned. | To verify by a test run |
 | Adform settings (Target, Product, ID Type, Operation) are set in the activation's Details panel. The Adform Authentication holds the DMP Account ID. | Activate a Segment in Audience Studio (shared partial used by the Adform Export Integration page); Adform Export Integration (Authentication fields) | Verified |
 | String Builder can output Segment Id (segment number) and Segment Name (segment name) | Activate a Segment in Audience Studio; Create New Strings for Export Using String Builder | Verified |
+| Adform treats a missing optional column (for example `iab_taxonomy_id`) as its default, so the sample does not send that column | Adform Export Integration (Taxonomy Columns) | Verified |
 | The Output Mapping UI has a String Builder section with **Add string**, an **Output Column Name** field, a value type dropdown, and **Add value** | Create Activation > Output Mapping screenshot (`images/output-mapping-string-builder.png`) | Verified in the UI |
 | String Builder columns appear as columns in `activation_actions_table` | Activation Actions Data Export only says results are stored in an internal table | To verify |
 | Taxonomy columns, required and optional rules, and value constraints | Adform Export Integration | Verified |
-| Output column names `ref_id` and `name`; taxonomy values in SQL | This sample's design | Design choice (changeable) |
+| Output column names `ref_id`, `name`, `category`, `ttl`, `frequency`, `fee`, `status`, `data_type`, all from String Builder | This sample's design | Design choice (changeable) |
 
 ## Built-in Parameters Used
 
@@ -69,7 +70,7 @@ adform_taxonomy_unique/
   adform_taxonomy_unique.dig         … main workflow (steps and database setting; no Adform settings)
   images/                            … screenshot used in this README
   queries/
-    build_unique_taxonomy.sql        … one taxonomy row per segment, with taxonomy values; rebuilds the work table
+    build_unique_taxonomy.sql        … one taxonomy row per segment, cast from String Builder columns; rebuilds the work table
     check_taxonomy.sql               … validation (returns one row)
     export_taxonomy.sql              … column list for the Adform taxonomy file
 ```
@@ -82,9 +83,9 @@ The layout follows the treasure-boxes `activation_actions/` samples (for example
 
 `queries/build_unique_taxonomy.sql` does the following:
 
-1. Reads `ref_id` (Segment Id) and `name` (Segment Name) from `${activation_actions_table}`.
+1. Reads the eight String Builder columns from `${activation_actions_table}`: `ref_id` (Segment Id), `name` (Segment Name), and the six taxonomy value columns.
 2. Applies `DISTINCT`. All profiles in a segment share the same values, so the result has one row per segment.
-3. Adds the taxonomy values (`category`, `ttl`, `frequency`, `fee`, `status`, `data_type`) as constants. `iab_taxonomy_id` is NULL, so the Adform default applies.
+3. Casts the taxonomy value columns to the types Adform expects: `ttl`, `frequency`, and `data_type` to `BIGINT`, `fee` to `DOUBLE`, and `category` and `status` to text. The values themselves are set in Output Mapping, not in the SQL. `iab_taxonomy_id` is not sent, because Adform applies its default to a missing optional column.
 
 The result is written to `adform_taxonomy_unique` with `create_table`, in the activation database. It is rebuilt on each run, so re-running gives the same result.
 
@@ -118,16 +119,26 @@ Because the settings come from the activation, the Adform connection, DMP Accoun
 ## Setup
 
 1. **Create the Adform Authentication.** In Treasure Console, open Integrations Hub > Catalog, select Adform Export, select Create Authentication, and enter your Adform DMP Account ID. This Authentication is what the activation uses for export.
-2. **Set the taxonomy values.** In `queries/build_unique_taxonomy.sql`, set `category` and the other taxonomy values for your audiences. The `.dig` file has no placeholders, and the work tables are created in the activation database, so no separate database is needed.
-3. **Deploy.** `manifest.yml` is generated by `create_workflow` or `register_workflow` (it is not included in this folder). Run `tdx wf push <project>` from the project folder. This sample does not use `${secret:...}`, so `tdx wf secrets set` is not needed.
-4. **Assign the workflow to the activation.** In Audience Studio, open the segment, select Activations, and open the activation.
+2. **Deploy.** `manifest.yml` is generated by `create_workflow` or `register_workflow` (it is not included in this folder). Run `tdx wf push <project>` from the project folder. This sample does not use `${secret:...}`, so `tdx wf secrets set` is not needed. The `.dig` file has no placeholders, and the work tables are created in the activation database, so no separate database is needed.
+3. **Assign the workflow to the activation.** In Audience Studio, open the segment, select Activations, and open the activation.
    - On the Details tab, select **Enable Activation Actions**. Select the Adform Authentication from step 1. Set **Target** to `taxonomy`, and set the other Adform Configuration Parameters as needed.
    - On the Actions tab, select the Workflow project name and Workflow name. The executor needs View and Run permissions on the workflow.
-5. **Add two String Builder columns in Output Mapping.** Open the activation's **Output Mapping** tab. Leave **Attribute Columns** empty, because this sample does not use them. Under **String Builder**, select **Add string** for each column, and set the following.
-   - **Output Column Name** `ref_id`, with a value of the type **Segment Id**
-   - **Output Column Name** `name`, with a value of the type **Segment Name**
+4. **Add the String Builder columns in Output Mapping.** Open the activation's **Output Mapping** tab, and leave **Attribute Columns** empty, because this sample does not use them. Under **String Builder**, select **Add string** for each row in the table below. Set **Output Column Name** for the string. In its value row, set the value type dropdown and enter the value. Use **Add value** only if a string needs more than one value.
 
-   Use **Add value** to add a value to a string. The screenshot below shows a String value. For this sample, choose **Segment Id** or **Segment Name** from the value type dropdown instead.
+   | Output Column Name | Value type | Value to enter |
+   |---|---|---|
+   | `ref_id` | Segment Id | Set by the value type |
+   | `name` | Segment Name | Set by the value type |
+   | `category` | String | `Treasure AI/Segments` |
+   | `ttl` | String | `21` |
+   | `frequency` | String | `1` |
+   | `fee` | String | `0` |
+   | `status` | String | `Active` |
+   | `data_type` | String | `1` |
+
+   Every taxonomy value is entered here, not in the SQL. Change the values in this table to match your audiences.
+
+   The screenshot below shows the String Builder UI.
 
    ![String Builder in the Output Mapping tab](images/output-mapping-string-builder.png)
 
@@ -142,6 +153,7 @@ Because the settings come from the activation, the Adform connection, DMP Accoun
 - **Buckets are disabled after two weeks without an upload.** Schedule uploads often enough to keep the bucket active.
 - **File acceptance is not processing completion.** A successful workflow means S3 accepted the file. Confirm the audiences in Adform DMP.
 - **Activation Actions limits.** Duplicate or space-containing output column names can make the workflow fail.
+- **Taxonomy values are text in the activation output.** The SQL casts them. A value that cannot be cast, such as a non-numeric `ttl`, stops the workflow before export.
 - **If `result_connection_settings` is not a map** (for example, if it arrives as a JSON string), the `.target` reference fails and the workflow stops. This is intended. Fix the reference after the first run.
 
 ### Alternative: pass segment parameters directly

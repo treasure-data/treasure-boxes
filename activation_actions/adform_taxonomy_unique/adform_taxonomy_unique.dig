@@ -3,7 +3,7 @@
 # Work tables are created in the activation database, as in the treasure-boxes incremental_wf sample.
 # The export connection and its settings come from the activation:
 #   result_connection_name, result_connection_settings (Activation Actions Parameters).
-# Taxonomy values are defined in queries/build_unique_taxonomy.sql, not in this file.
+# Taxonomy values come from String Builder columns in the activation's Output Mapping, not from this file.
 timezone: Asia/Tokyo
 
 _export:
