@@ -46,9 +46,10 @@ An activation succeeds only if both the activation and the workflow succeed. If 
 | The contents of `result_connection_settings` for an Adform activation (keys such as `type`, `dmp_account_id`, `target`) | The parameter page describes the field only generically, with an S3 example. Adform is not mentioned. | To verify by a test run |
 | Adform settings (Target, Product, ID Type, Operation) are set in the activation's Details panel. The Adform Authentication holds the DMP Account ID. | Activate a Segment in Audience Studio (shared partial used by the Adform Export Integration page); Adform Export Integration (Authentication fields) | Verified |
 | String Builder can output Segment Id (segment number) and Segment Name (segment name) | Activate a Segment in Audience Studio; Create New Strings for Export Using String Builder | Verified |
+| The Output Mapping UI has a String Builder section with **Add string**, an **Output Column Name** field, a value type dropdown, and **Add value** | Create Activation > Output Mapping screenshot (`images/output-mapping-string-builder.png`) | Verified in the UI |
 | String Builder columns appear as columns in `activation_actions_table` | Activation Actions Data Export only says results are stored in an internal table | To verify |
 | Taxonomy columns, required and optional rules, and value constraints | Adform Export Integration | Verified |
-| Output column names `taxonomy_ref_id` and `taxonomy_name`; taxonomy values in SQL | This sample's design | Design choice (changeable) |
+| Output column names `ref_id` and `name`; taxonomy values in SQL | This sample's design | Design choice (changeable) |
 
 ## Built-in Parameters Used
 
@@ -66,13 +67,14 @@ An activation succeeds only if both the activation and the workflow succeed. If 
 adform_taxonomy_unique/
   README.md                          … this document
   adform_taxonomy_unique.dig         … main workflow (steps and database setting; no Adform settings)
+  images/                            … screenshot used in this README
   queries/
     build_unique_taxonomy.sql        … one taxonomy row per segment, with taxonomy values; rebuilds the work table
     check_taxonomy.sql               … validation (returns one row)
     export_taxonomy.sql              … column list for the Adform taxonomy file
 ```
 
-The layout follows the treasure-boxes `activation_actions/` samples (for example `restrict_and_add_column/`): README, `.dig`, and `queries/`.
+The layout follows the treasure-boxes `activation_actions/` samples (for example `restrict_and_add_column/`): README, `.dig`, `queries/`, and `images/`.
 
 ## Processing Steps
 
@@ -80,7 +82,7 @@ The layout follows the treasure-boxes `activation_actions/` samples (for example
 
 `queries/build_unique_taxonomy.sql` does the following:
 
-1. Reads `taxonomy_ref_id` (Segment Id) and `taxonomy_name` (Segment Name) from `${activation_actions_table}`.
+1. Reads `ref_id` (Segment Id) and `name` (Segment Name) from `${activation_actions_table}`.
 2. Applies `DISTINCT`. All profiles in a segment share the same values, so the result has one row per segment.
 3. Adds the taxonomy values (`category`, `ttl`, `frequency`, `fee`, `status`, `data_type`) as constants. `iab_taxonomy_id` is NULL, so the Adform default applies.
 
@@ -121,9 +123,13 @@ Because the settings come from the activation, the Adform connection, DMP Accoun
 4. **Assign the workflow to the activation.** In Audience Studio, open the segment, select Activations, and open the activation.
    - On the Details tab, select **Enable Activation Actions**. Select the Adform Authentication from step 1. Set **Target** to `taxonomy`, and set the other Adform Configuration Parameters as needed.
    - On the Actions tab, select the Workflow project name and Workflow name. The executor needs View and Run permissions on the workflow.
-5. **Add two String Builder columns in Output Mapping.**
-   - Output column name `taxonomy_ref_id`, value type **Segment Id**
-   - Output column name `taxonomy_name`, value type **Segment Name**
+5. **Add two String Builder columns in Output Mapping.** Open the activation's **Output Mapping** tab. Leave **Attribute Columns** empty, because this sample does not use them. Under **String Builder**, select **Add string** for each column, and set the following.
+   - **Output Column Name** `ref_id`, with a value of the type **Segment Id**
+   - **Output Column Name** `name`, with a value of the type **Segment Name**
+
+   Use **Add value** to add a value to a string. The screenshot below shows a String value. For this sample, choose **Segment Id** or **Segment Name** from the value type dropdown instead.
+
+   ![String Builder in the Output Mapping tab](images/output-mapping-string-builder.png)
 
    Column names must not contain spaces, and must not duplicate another attribute, behavior, or String Builder column. Activation Actions limits this.
 
