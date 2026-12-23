@@ -32,24 +32,6 @@ Audience Studio activation (Enable Activation Actions)
 
 An activation succeeds only if both the activation and the workflow succeed. If validation fails, the workflow stops, and the activation is marked as failed.
 
-## Assumptions and Verified Facts
-
-| Item | Source | Status |
-|---|---|---|
-| The workflow runs automatically on each activation | Activation Actions | Verified in official docs |
-| Built-in parameters (`segment_id`, `segment_name`, `activation_id`, `activation_actions_db`, `activation_actions_table`, and others) are available as variables | Activation Actions Parameters | Verified |
-| `activation_actions_table` is a fully qualified `database.table` name, so SQL reads it as `${activation_actions_table}` | treasure-boxes `activation_actions/README.md` and `filter_by_target_list/` | Verified in treasure-boxes. The Activation Actions Parameters page shows a bare table name (`cdp_syndication_x`) and an example query that prefixes `${activation_actions_db}`. This sample follows treasure-boxes. |
-| Work tables are created in the activation database (`activation_actions_db`) | treasure-boxes `incremental_wf/` (tables created in the activation database) | Verified as a sample pattern |
-| Connector information is passed to the workflow through parameters, and `result_connection: ${result_connection_name}` and `result_settings: ${result_connection_settings}` is the documented pattern | Activation Actions Data Export ("Parameter Passing"); Activation Actions Parameters (workflow example); treasure-boxes `restrict_and_add_column/` | Verified for the general pattern |
-| The contents of `result_connection_settings` for an Adform activation (keys such as `type`, `dmp_account_id`, `target`) | The parameter page describes the field only generically, with an S3 example. Adform is not mentioned. | To verify by a test run |
-| Adform settings (Target, Product, ID Type, Operation) are set in the activation's Details panel. The Adform Authentication holds the DMP Account ID. | Activate a Segment in Audience Studio (shared partial used by the Adform Export Integration page); Adform Export Integration (Authentication fields) | Verified |
-| String Builder can output Segment Id (segment number) and Segment Name (segment name) | Activate a Segment in Audience Studio; Create New Strings for Export Using String Builder | Verified |
-| Adform treats a missing optional column (for example `iab_taxonomy_id`) as its default, so the sample does not send that column | Adform Export Integration (Taxonomy Columns) | Verified |
-| The Output Mapping UI has a String Builder section with **Add string**, an **Output Column Name** field, a value type dropdown, and **Add value** | Create Activation > Output Mapping screenshot (`images/output-mapping-string-builder.png`) | Verified in the UI |
-| String Builder columns appear as columns in `activation_actions_table` | Activation Actions Data Export only says results are stored in an internal table | To verify |
-| Taxonomy columns, required and optional rules, and value constraints | Adform Export Integration | Verified |
-| Output column names `ref_id`, `name`, `category`, `ttl`, `frequency`, `fee`, `status`, `data_type`, all from String Builder | This sample's design | Design choice (changeable) |
-
 ## Built-in Parameters Used
 
 | Parameter | Use in this sample |
